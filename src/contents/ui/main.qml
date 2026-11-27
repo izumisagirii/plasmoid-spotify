@@ -198,7 +198,7 @@ PlasmoidItem {
                     wrapMode: Text.NoWrap
                     lineHeightMode: Text.FixedHeight
                     Layout.fillWidth: true
-                    Layout.rightMargin: 20
+                    Layout.rightMargin: 6
 
                     color: plasmoid.configuration.useCustomTitleColor ? plasmoid.configuration.titleTextColor : Kirigami.Theme.textColor
                     font.pixelSize: plasmoid.configuration.titleFontSize
@@ -218,7 +218,7 @@ PlasmoidItem {
                     wrapMode: Text.NoWrap
                     lineHeightMode: Text.FixedHeight
                     Layout.fillWidth: true
-                    Layout.rightMargin: 20
+                    Layout.rightMargin: 6
 
                     color: plasmoid.configuration.useCustomArtistColor ? plasmoid.configuration.artistTextColor : Kirigami.Theme.textColor
                     font.pixelSize: plasmoid.configuration.artistFontSize
