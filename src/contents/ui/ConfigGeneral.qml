@@ -16,7 +16,6 @@ KCM.SimpleKCM {
     property string cfg_lyricsTextColorDefault
 
     property bool cfg_showAlbumCoverDefault
-    property bool cfg_fetchAlbumCoverHttpsDefault
     property int cfg_maxTitleArtistLengthDefault
     property bool cfg_showTitleDefault
     property int cfg_titleFontSizeDefault
@@ -44,7 +43,6 @@ KCM.SimpleKCM {
     property string cfg_lyricsTextColor: plasmoid.configuration.lyricsTextColor
 
     property alias cfg_showAlbumCover: showAlbumCover.checked
-    property alias cfg_fetchAlbumCoverHttps: fetchAlbumCoverHttps.checked
     property alias cfg_maxTitleArtistLength: maxTitleArtistLength.value
     property alias cfg_showTitle: showTitle.checked
     property alias cfg_titleFontSize: titleFontSize.value
@@ -240,21 +238,6 @@ KCM.SimpleKCM {
             text: "Show album cover"
             Layout.alignment: Qt.AlignLeft
             Layout.leftMargin: Kirigami.Units.largeSpacing
-        }
-
-        RowLayout {
-            Layout.alignment: Qt.AlignLeft
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.smallSpacing
-
-            CheckBox {
-                id: fetchAlbumCoverHttps
-                text: "Fetch album cover over HTTPS (Causes issues)"
-                ToolTip.text: "Use HTTPS to fetch album covers. This could cause issues with the current KDE Plasma version."
-                Layout.alignment: Qt.AlignLeft
-                enabled: showAlbumCover.checked
-                Layout.leftMargin: 20
-            }
         }
 
         RowLayout {

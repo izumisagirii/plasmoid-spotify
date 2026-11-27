@@ -53,11 +53,6 @@
             <label>Show album cover</label>
             <default>true</default>
         </entry>
-        <entry name="fetchAlbumCoverHttps" type="Bool">
-            <label>Fetch album cover from HTTPS sources</label>
-            <default>false</default>
-            <description>Enable this to fetch album covers from HTTPS sources, which is more secure.</description>
-        </entry>
         <entry name="maxTitleArtistLength" type="Int">
             <label>Max Title/Artist Length</label>
             <description>Maximum length of the title and artist to display. Longer titles will be truncated with an

@@ -43,10 +43,6 @@ PlasmoidItem {
             }
         }
 
-        function onArtworkUrlChanged() {
-            updateArtwork()
-        }
-
         function onTrackChanged() {
             Qt.callLater(updateLyrics)
         }
@@ -119,55 +115,28 @@ PlasmoidItem {
         }
 
         /* Album artwork */
-        Image {
-            id: artwork
+        Item {
+            id: artworkArea
 
             Layout.preferredWidth: parent.height
             Layout.preferredHeight: parent.height
             Layout.rightMargin: 5
             Layout.fillWidth: false
-            fillMode: Image.PreserveAspectFit
-
-
-            property string fallbackSource: "../assets/icon.svg"
-            property string lastAttemptedSource: ""
-
-            source: artwork.fallbackSource
             visible: plasmoid.configuration.showAlbumCover
 
-            Timer {
-                id: fallbackTimer
-                interval: 5000
-                repeat: false
-                onTriggered: {
-                    console.warn("Failed to load artwork from", artwork.lastAttemptedSource)
-                    artwork.source = artwork.fallbackSource
-                }
-            }
-
-            onSourceChanged: {
-                if (source === fallbackSource) {
-                    fallbackTimer.stop()
-                } else {
-                    fallbackTimer.restart()
-                    lastAttemptedSource = source
-                }
-            }
-
-            onStatusChanged: {
-                switch (status) {
-                    case Image.Ready:
-                        fallbackTimer.stop()
-                        break
-                }
+            AlbumArt {
+                id: artwork
+                anchors.fill: parent
+                source: spotify && spotify.ready ? (spotify.artworkUrl || "") : ""
+                active: !!(spotify && spotify.ready && plasmoid.configuration.showAlbumCover)
             }
 
             /* Border radius */
             layer.enabled: true
             layer.effect: OpacityMask {
                 maskSource: Item {
-                    width: artwork.width
-                    height: artwork.height
+                    width: artworkArea.width
+                    height: artworkArea.height
                     Rectangle {
                         anchors.fill: parent
                         radius: 8
@@ -178,11 +147,12 @@ PlasmoidItem {
             /* Progress bar */
             Rectangle {
                 id: progress
+                z: 3
                 visible: spotify && spotify.ready
 
                 x: 2
                 height: 3
-                width: artwork.width - 4
+                width: artworkArea.width - 4
                 anchors.bottom: parent.bottom
                 color: "#282828"
 
@@ -260,17 +230,6 @@ PlasmoidItem {
         return text && text.length > maxLen
             ? text.slice(0, maxLen - 3) + "..."
             : text;
-    }
-
-    /* Artwork update handler */
-    function updateArtwork() {
-        if (spotify.ready) {
-            let url = spotify.artworkUrl;
-            if (url && url.startsWith("https://") && !plasmoid.configuration.fetchAlbumCoverHttps) {
-                url = url.replace("https://", "http://");
-            }
-            artwork.source = url || artwork.fallbackSource;
-        }
     }
 
     /* Lyrics update handler */
