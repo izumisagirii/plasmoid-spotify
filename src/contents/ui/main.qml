@@ -17,6 +17,7 @@ PlasmoidItem {
     Layout.preferredHeight: row.implicitHeight
 
     readonly property int volumeStep: 2
+    property int lyricsRequestId: 0
 
 
     /* Lyrics LRC library */
@@ -35,6 +36,11 @@ PlasmoidItem {
 
         function onReadyChanged() {
             Plasmoid.status = spotify.ready ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.HiddenStatus
+            if (spotify.ready) {
+                scheduleLyricsUpdate()
+            } else {
+                Qt.callLater(clearLyrics)
+            }
         }
 
         function onPositionChanged() {
@@ -44,15 +50,15 @@ PlasmoidItem {
         }
 
         function onTrackChanged() {
-            Qt.callLater(updateLyrics)
+            scheduleLyricsUpdate()
         }
 
         function onArtistChanged() {
-            Qt.callLater(updateLyrics)
+            scheduleLyricsUpdate()
         }
 
         function onAlbumChanged() {
-            Qt.callLater(updateLyrics)
+            scheduleLyricsUpdate()
         }
     }
 
@@ -65,6 +71,14 @@ PlasmoidItem {
         onTriggered: () => {
             updateProgressIndicator()
         }
+    }
+
+    /* Coalesce track/artist/album changes into one lyrics request */
+    Timer {
+        id: lyricsDebounce
+        interval: 350
+        repeat: false
+        onTriggered: updateLyrics()
     }
 
     /* Mouse click handling */
@@ -232,22 +246,49 @@ PlasmoidItem {
             : text;
     }
 
+    function scheduleLyricsUpdate() {
+        Qt.callLater(function() {
+            lyricsDebounce.restart()
+        })
+    }
+
+    function clearLyrics() {
+        lyricsDebounce.stop()
+        lyricsRequestId += 1
+        lyricsRenderer.lyrics = null
+    }
+
     /* Lyrics update handler */
     function updateLyrics() {
-        if (spotify && spotify.ready && spotify.track && spotify.artist) {
-            let requestedTrack = spotify.track;
-            let requestedArtist = spotify.artist;
+        lyricsDebounce.stop()
+        lyricsRequestId += 1
+        const requestId = lyricsRequestId
 
-            lyricsRenderer.lyrics = null;
-
-            lyricsLrcLib.fetchLyrics(spotify.track, spotify.artist, spotify.album)
-                .then(lyrics => {
-                if (widget && requestedTrack === spotify.track && requestedArtist === spotify.artist) {
-                    lyricsRenderer.lyrics = lyrics;
-                }
-            })
-        } else {
-            lyricsRenderer.lyrics = null;
+        if (!spotify || !spotify.ready || !spotify.track || !spotify.artist) {
+            lyricsRenderer.lyrics = null
+            return
         }
+
+        const track = spotify.track
+        const artist = spotify.artist
+        const album = spotify.album
+        lyricsRenderer.lyrics = null
+
+        lyricsLrcLib.fetchLyrics(track, artist, album, spotify.length / 1_000_000)
+            .then(lines => {
+                if (requestId !== lyricsRequestId) {
+                    return
+                }
+                if (track !== spotify.track || artist !== spotify.artist || album !== spotify.album) {
+                    return
+                }
+                lyricsRenderer.lyrics = lines
+            })
+            .catch(error => {
+                if (requestId !== lyricsRequestId) {
+                    return
+                }
+                console.warn("Lyrics update failed:", error && (error.statusText || error.status || error))
+            })
     }
 }

@@ -32,10 +32,21 @@ Text {
 
     function darkenColor(hexColor, factor) {
         // factor 0.0 = black, 1.0 = original color
-        let hex = hexColor.replace("#", "");
+        if (typeof hexColor !== "string") {
+            return "gray";
+        }
+
+        let hex = hexColor.trim().replace("#", "");
+        if (hex.length === 8) {
+            hex = hex.substring(2);
+        }
         if (hex.length === 3) {
             hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
         }
+        if (!/^[0-9a-f]{6}$/i.test(hex)) {
+            return "gray";
+        }
+
         let r = Math.round(parseInt(hex.substring(0, 2), 16) * factor);
         let g = Math.round(parseInt(hex.substring(2, 4), 16) * factor);
         let b = Math.round(parseInt(hex.substring(4, 6), 16) * factor);
@@ -43,6 +54,14 @@ Text {
         g = Math.min(255, Math.max(0, g));
         b = Math.min(255, Math.max(0, b));
         return "#" + r.toString(16).padStart(2, "0") + g.toString(16).padStart(2, "0") + b.toString(16).padStart(2, "0");
+    }
+
+    function escapeHtml(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
     }
 
     Connections {
@@ -53,15 +72,14 @@ Text {
     }
 
     onLyricsChanged: {
-        if (!plasmoid.configuration.highlightCurrentLine) {
-            updateText();
-        }
+        animation.stop()
+        updateText()
         updateTargetPosition(false)
     }
 
     Timer {
         interval: 250
-        running: spotify.ready && spotify.playing && lyrics !== null
+        running: spotify && spotify.ready && spotify.playing && lyrics !== null
         repeat: true
         onTriggered: {
             updateTargetPosition()
@@ -86,10 +104,11 @@ Text {
 
         if (lyrics !== null && lyrics) {
             lyrics.forEach((line, i) => {
+                const lineText = escapeHtml(line.text);
                 if (i === currentLineIndex || !highlight) {
-                    builder += line.text;
+                    builder += lineText;
                 } else {
-                    builder += `<span style="color:${unhighlightedColor}">${line.text}</span>`;
+                    builder += `<span style="color:${unhighlightedColor}">${lineText}</span>`;
                 }
 
                 if (i < lyrics.length - 1) {
@@ -141,7 +160,7 @@ Text {
     }
 
     function getCurrentLineIndex(offset = 0) {
-        if (lyrics === null || lyrics.length === 0) {
+        if (!spotify || !spotify.ready || lyrics === null || lyrics.length === 0) {
             return -1;
         }
 
@@ -166,7 +185,9 @@ Text {
         // Fix for - Lyrics scroll too fast #2
         if (plasmoid.configuration.alternativeLineHeightCalculation) {
             let offsetY = 0;
-            let lineHeight = (textElement.contentHeight - 3) / textElement.lineCount;
+            let lineHeight = textElement.lineCount > 0
+                ? (textElement.contentHeight - 3) / textElement.lineCount
+                : textElement.lineHeight;
             if (lyrics !== null && currentLineIndex >= 0) {
                 offsetY = lineHeight * (currentLineIndex + 1);
             }
