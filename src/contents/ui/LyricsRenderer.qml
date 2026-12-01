@@ -29,6 +29,7 @@ Text {
     property var renderedLineIndex: -1
     property var renderedHighlighted: false
     property bool centeredLyrics: false
+    property real targetY: NaN
 
     function darkenColor(hexColor, factor) {
         // factor 0.0 = black, 1.0 = original color
@@ -125,24 +126,41 @@ Text {
     }
 
     function updateTargetPosition(animated = true) {
-        let currentY = y;
-
         if (canUpdateText()) {
             updateText();
         }
 
-        if (textElement.parent !== null && lineCount > 0) {
-            if (animated) {
-                animation.from = currentY;
-                animation.to = calculateTargetY();
-                animation.start()
-            } else {
-                animation.stop()
-                y = calculateTargetY()
+        if (textElement.parent === null || lineCount === 0) {
+            animation.stop();
+            targetY = NaN;
+            if (textElement.parent !== null) {
+                y = textElement.parent.height / 2 - textElement.lineHeight / 2;
             }
-        } else {
-            y = textElement.parent.height / 2 - textElement.lineHeight / 2;
+            return;
         }
+
+        const target = calculateTargetY();
+
+        if (!animated) {
+            animation.stop();
+            y = target;
+            targetY = target;
+            return;
+        }
+
+        // Restarting the animation every timer tick would make it run only the
+        // first part of its easing curve and lag behind the current line.
+        if (Math.abs(target - targetY) < 0.01) {
+            if (animation.running || Math.abs(y - target) < 0.5) {
+                return;
+            }
+        }
+
+        animation.stop();
+        animation.from = y;
+        animation.to = target;
+        animation.start();
+        targetY = target;
     }
 
     function canUpdateText() {
@@ -186,7 +204,7 @@ Text {
         if (plasmoid.configuration.alternativeLineHeightCalculation) {
             let offsetY = 0;
             let lineHeight = textElement.lineCount > 0
-                ? (textElement.contentHeight - 3) / textElement.lineCount
+                ? textElement.contentHeight / textElement.lineCount
                 : textElement.lineHeight;
             if (lyrics !== null && currentLineIndex >= 0) {
                 offsetY = lineHeight * (currentLineIndex + 1);
